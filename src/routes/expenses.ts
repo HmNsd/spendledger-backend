@@ -1,14 +1,19 @@
 import { Router } from 'express';
 import { db } from '../db/index.js';
-import { expenses, expenseSplits } from '../db/schema/app.js';
+import { expenses, expenseSplits } from '../db/schema/schema.js';
 import { eq } from 'drizzle-orm';
 
 const router = Router();
 
 // GET all expenses
 router.get('/', async (_req, res) => {
-  const allExpenses = await db.select().from(expenses);
-  res.json(allExpenses);
+  try {
+    const allExpenses = await db.select().from(expenses);
+    res.json(allExpenses);
+  } catch (error) {
+    console.error('GET /expenses error:', error);
+    res.status(500).json({ error: 'Failed to fetch expenses' });
+  }
 });
 
 // CREATE an expense with splits

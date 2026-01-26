@@ -1,13 +1,18 @@
 import { Router } from 'express';
 import { db } from '../db/index.js';
-import { settlements } from '../db/schema/app.js';
+import { settlements } from '../db/schema/schema.js';
 
 const router = Router();
 
 // GET all settlements
 router.get('/', async (_req, res) => {
-  const allSettlements = await db.select().from(settlements);
-  res.json(allSettlements);
+  try {
+    const allSettlements = await db.select().from(settlements);
+    res.json(allSettlements);
+  } catch (error) {
+    console.error('GET /settlements error:', error);
+    res.status(500).json({ error: 'Failed to fetch settlements' });
+  }
 });
 
 // CREATE a settlement
