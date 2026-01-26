@@ -8,7 +8,7 @@ import {
   settlements,
   balances,
   refreshTokens,
-} from "./app.js";
+} from "./schema.js";
 
 /* ============================
    USERS

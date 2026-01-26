@@ -34,6 +34,7 @@ out/
 target/
 coverage/
 *.map
+test/
 
 
 .cache/
@@ -42,6 +43,7 @@ temp/
 tmp/
 *.tmp
 *.bak
+
 
 
 # Local overrides only

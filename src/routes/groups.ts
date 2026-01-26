@@ -1,14 +1,19 @@
 import { Router } from 'express';
 import { db } from '../db/index.js';
-import { groups, groupMembers } from '../db/schema/app.js';
+import { groups, groupMembers } from '../db/schema/schema.js';
 import { eq } from 'drizzle-orm';
 
 const router = Router();
 
 // GET all groups
 router.get('/', async (_req, res) => {
-  const allGroups = await db.select().from(groups);
-  res.json(allGroups);
+  try {
+    const allGroups = await db.select().from(groups);
+    res.json(allGroups);
+  } catch (error) {
+    console.error('GET /groups error:', error);
+    res.status(500).json({ error: 'Failed to fetch groups' });
+  }
 });
 
 // CREATE a group
