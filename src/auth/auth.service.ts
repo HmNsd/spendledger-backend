@@ -1,46 +1,65 @@
-import { db } from "../db/index.js";
-import { users, passwordResets } from "../db/schema/index.js";
-import { hashPassword, comparePassword } from "../utils/hash.js";
-import { signAccessToken, signRefreshToken } from "../utils/jwt.js";
+import { db } from "../db/index";
+import { users, passwordResets } from "../db/schema/index";
+import { hashPassword, comparePassword } from "../utils/hash";
+import { signAccessToken, signRefreshToken } from "../utils/jwt";
 import crypto from "crypto";
 import { eq } from "drizzle-orm";
 
-export const register = async (data: any) => {
+export const createUser = async (data: any) => {
   data.password = await hashPassword(data.password);
   const [user] = await db.insert(users).values(data).returning();
   return user;
 };
-
-export const login = async (email: string, password: string) => {
+export const authenticateUser = async (email: string, password: string) => {
   const [user] = await db.select().from(users).where(eq(users.email, email));
   if (!user || !(await comparePassword(password, user.password)))
     throw new Error("Invalid credentials");
 
   return {
-    accessToken: signAccessToken(user.id),
-    refreshToken: signRefreshToken(user.id),
+    accessToken: signAccessToken(user.id.toString()),
+    refreshToken: signRefreshToken(user.id.toString()),
   };
 };
 
-export const forgotPassword = async (userId: string) => {
+export const initiatePasswordReset = async (email: string) => {
+  const [user] = await db.select().from(users).where(eq(users.email, email));
+  
+  if (!user) {
+    throw new Error("User not found");
+  }
+
   const token = crypto.randomBytes(32).toString("hex");
   await db.insert(passwordResets).values({
-    userId,
+    userId: user.id,
     token,
     expiresAt: new Date(Date.now() + 15 * 60 * 1000),
   });
   return token;
 };
-export const resetPassword = async (
-  userId: string,
+
+export const updatePasswordWithToken = async (
+  token: string,
   newPassword: string
 ) => {
+  const [resetRecord] = await db
+    .select()
+    .from(passwordResets)
+    .where(eq(passwordResets.token, token));
+    
+  if (!resetRecord || !resetRecord.expiresAt || resetRecord.expiresAt < new Date()) {
+    throw new Error("Invalid or expired token");
+  }
+  
+  if (!resetRecord.userId) {
+    throw new Error("Invalid reset record");
+  }
+  
   const hashedPassword = await hashPassword(newPassword);
   await db
     .update(users)
     .set({ password: hashedPassword })
-    .where(eq(users.id, userId));
+    .where(eq(users.id, resetRecord.userId));
   await db
     .delete(passwordResets)
-    .where(eq(passwordResets.userId, userId));
+    .where(eq(passwordResets.userId, resetRecord.userId));
 };

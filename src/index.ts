@@ -1,10 +1,10 @@
 import express from 'express';
-import usersRoutes from './routes/users.js';
-import groupsRoutes from './routes/groups.js';
-import expensesRoutes from './routes/expenses.js';
-import settlementsRoutes from './routes/settlements.js';
-import authRoutes from './auth/auth.routes.js';
-import { authMiddleware } from './middleware/auth.middleware.js';
+import usersRoutes from './routes/users';
+import groupsRoutes from './routes/groups';
+import expensesRoutes from './routes/expenses';
+import settlementsRoutes from './routes/settlements';
+import authRoutes from './auth/auth.routes';
+import { authMiddleware } from './middleware/auth.middleware';
 import cors from 'cors';
 import cookieParser from "cookie-parser";
 

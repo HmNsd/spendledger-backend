@@ -1,7 +1,8 @@
 import { Router } from 'express';
-import { db } from '../db/index.js';
-import { users } from '../db/schema/schema.js';
+import { db } from '../db/index';
+import { users } from '../db/schema/schema';
 import { eq, ilike, asc, desc, or } from 'drizzle-orm';
+import { hashPassword } from '../utils/hash';
 
 const router = Router();
 
@@ -75,6 +76,28 @@ router.get('/:id', async (req, res) => {
   } catch (error) {
     console.error('GET /users/:id error:', error);
     res.status(500).json({ error: 'Failed to fetch user' });
+  }
+});
+
+router.post('/', async (req, res) => {
+  try {
+    const { name, email, password, username } = req.body;
+
+    if (!name || !email || !password || !username) {
+      return res.status(400).json({ error: 'Name, email, username, and password are required' });
+    }
+
+    const hashedPassword = await hashPassword(password);
+
+    const [newUser] = await db
+      .insert(users)
+      .values({ name, email, username, password: hashedPassword })
+      .returning();
+
+    res.status(201).json(newUser);
+  } catch (error) {
+    console.error('POST /users error:', error);
+    res.status(500).json({ error: 'Failed to create user' });
   }
 });
 

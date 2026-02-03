@@ -1,20 +1,22 @@
 import { Router } from "express";
-import * as controller from "./auth.controller.js";
-import { validate } from "../middleware/validate.middleware.js";
+import * as controller from "./auth.controller";
+import { validate } from "../middleware/validate.middleware";
 import {
   registerSchema,
   loginSchema,
-} from "./auth.validation.js";
-import { authMiddleware } from "../middleware/auth.middleware.js";
+} from "./auth.validation";
+import { authMiddleware } from "../middleware/auth.middleware";
 
 const router = Router();
 
 /* Public */
-router.post("/register", validate(registerSchema), controller.register);
-router.post("/login", validate(loginSchema), controller.login);
+router.post("/signup", validate(registerSchema), controller.signup);
+router.post("/signin", validate(loginSchema), controller.signin);
 router.post("/refresh", controller.refresh);
+router.post("/forgot-password", controller.requestPasswordReset);
+router.post("/reset-password", controller.resetUserPassword);
 
 /* Protected */
-router.post("/logout", authMiddleware, controller.logout);
+router.post("/logout", authMiddleware, controller.signout);
 
 export default router;

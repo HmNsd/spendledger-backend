@@ -5,10 +5,7 @@ import jwt, {
 } from "jsonwebtoken";
 import crypto from "crypto";
 
-/* ------------------------------------------------------------------ */
-/* Types                                                              */
-/* ------------------------------------------------------------------ */
-
+// Types
 export interface AccessTokenPayload {
   sub: string;
   type: "access";
@@ -20,24 +17,30 @@ export interface RefreshTokenPayload {
   type: "refresh";
 }
 
-/* ------------------------------------------------------------------ */
-/* Secrets                                                            */
-/* ------------------------------------------------------------------ */
-
-const ACCESS_SECRET = process.env['JWT_ACCESS_SECRET'] as Secret;
-const REFRESH_SECRET = process.env['JWT_REFRESH_SECRET'] as Secret;
-
-if (!ACCESS_SECRET || !REFRESH_SECRET) {
-  throw new Error("JWT secrets are not configured");
+// Env helpers
+function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`${name} is not configured`);
+  }
+  return value;
 }
 
-const ACCESS_EXPIRES = process.env['JWT_ACCESS_EXPIRES'] ?? "15m";
-const REFRESH_EXPIRES = process.env['JWT_REFRESH_EXPIRES'] ?? "7d";
+const ACCESS_SECRET: Secret = requireEnv("JWT_ACCESS_SECRET");
+const REFRESH_SECRET: Secret = requireEnv("JWT_REFRESH_SECRET");
 
-/* ------------------------------------------------------------------ */
-/*  Options                                                       */
-/* ------------------------------------------------------------------ */
+/**
+ * IMPORTANT:
+ * Explicitly type expiresIn to SignOptions["expiresIn"]
+ * to satisfy jsonwebtoken overload resolution
+ */
+const ACCESS_EXPIRES: SignOptions["expiresIn"] =
+  (process.env.JWT_ACCESS_EXPIRES as SignOptions["expiresIn"]) ?? "15m";
 
+const REFRESH_EXPIRES: SignOptions["expiresIn"] =
+  (process.env.JWT_REFRESH_EXPIRES as SignOptions["expiresIn"]) ?? "7d";
+
+// Options 
 const baseOptions: SignOptions = {
   issuer: "spendledger",
   audience: "spendledger-api",
@@ -48,10 +51,7 @@ const verifyOptions = {
   audience: "spendledger-api",
 };
 
-/* ------------------------------------------------------------------ */
-/* Token Creators                                                     */
-/* ------------------------------------------------------------------ */
-
+// Token creators
 export const signAccessToken = (userId: string): string => {
   return jwt.sign(
     { sub: userId, type: "access" },
@@ -89,7 +89,7 @@ export const verifyAccessToken = (token: string): AccessTokenPayload => {
     verifyOptions
   ) as JwtPayload;
 
-  if (decoded['type'] !== "access") {
+  if (decoded.type !== "access") {
     throw new Error("Invalid access token");
   }
 
@@ -103,18 +103,14 @@ export const verifyRefreshToken = (token: string): RefreshTokenPayload => {
     verifyOptions
   ) as JwtPayload;
 
-  if (decoded['type'] !== "refresh" || !decoded.jti) {
+  if (decoded.type !== "refresh" || !decoded.jti) {
     throw new Error("Invalid refresh token");
   }
 
   return decoded as RefreshTokenPayload;
 };
 
-
-/* ------------------------------------------------------------------ */
-/* Rotation                                                           */
-/* ------------------------------------------------------------------ */
-
+// Rotation
 export const rotateTokens = (userId: string) => {
   const accessToken = signAccessToken(userId);
   const { token: refreshToken, jti } = signRefreshToken(userId);
