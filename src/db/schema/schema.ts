@@ -8,16 +8,34 @@ import {
   index,numeric, varchar
 } from "drizzle-orm/pg-core";
 
-export const users = pgTable("users", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  email: text("email").notNull().unique(),
-  name: text("name").notNull(),
-  password: text("password").notNull(),
-  avatarUrl: text("avatar_url"),
-  isActive: boolean("is_active").default(true).notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+import { sql } from "drizzle-orm";
+
+
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").defaultRandom().primaryKey(), 
+    username: text("username").notNull(),
+    email: text("email").notNull().unique(),
+    name: text("name").notNull(),
+    password: text("password").notNull(),
+    avatarUrl: text("avatar_url"),
+    isActive: boolean("is_active").default(true).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    // Alphanumeric only (no spaces, no special characters)
+    usernameFormatCheck: sql`
+      CHECK (${table.username} ~ '^[a-z0-9]+$')
+    `,
+
+    // Enforce uniqueness at DB level
+    usernameUniqueIdx: sql`
+      UNIQUE (${table.username})
+    `,
+  })
+);
 
 export const groups = pgTable("groups", {
   id: uuid("id").defaultRandom().primaryKey(),

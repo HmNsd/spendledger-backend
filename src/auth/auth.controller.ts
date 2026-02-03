@@ -1,18 +1,35 @@
 import type { Request, Response } from "express";
-import * as authService from "./auth.service.js";
-import { rotateTokens, verifyRefreshToken } from "../utils/jwt.js";
+import * as authService from "./auth.service";
+import { rotateTokens, verifyRefreshToken } from "../utils/jwt";
 import {
   setAuthCookies,
   clearAuthCookies,
-} from "../utils/cookies.js";
+} from "../utils/cookies";
 
-/* ------------------------------------------------------------------ */
-/* Register                                                           */
-/* ------------------------------------------------------------------ */
+// Helpers
+const isValidUsername = (username: string) =>
+  /^[a-z0-9]+$/.test(username);
 
-export const register = async (req: Request, res: Response) => {
+// Signup
+export const signup = async (req: Request, res: Response) => {
   try {
-    const user = await authService.register(req.body);
+    const { name, username, email, password } = req.body;
+
+    if (!name || !username || !email || !password) {
+      return res.status(400).json({ message: "Registration failed" });
+    }
+
+    if (!isValidUsername(username)) {
+      return res.status(400).json({ message: "Registration failed" });
+    }
+
+    const user = await authService.createUser({
+      name,
+      username,
+      email,
+      password,
+    });
+
     if (!user) {
       return res.status(400).json({ message: "Registration failed" });
     }
@@ -21,6 +38,7 @@ export const register = async (req: Request, res: Response) => {
       message: "User registered successfully",
       user: {
         id: user.id,
+        username: user.username,
         name: user.name,
         email: user.email,
       },
@@ -30,16 +48,17 @@ export const register = async (req: Request, res: Response) => {
   }
 };
 
-/* ------------------------------------------------------------------ */
-/* Login                                                              */
-/* ------------------------------------------------------------------ */
-
-export const login = async (req: Request, res: Response) => {
+// Sign In 
+export const signin = async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
 
+    if (!email || !password) {
+      return res.status(401).json({ message: "Invalid email or password" });
+    }
+
     const { accessToken, refreshToken } =
-      await authService.login(email, password);
+      await authService.authenticateUser(email, password);
 
     setAuthCookies(res, accessToken, refreshToken.token);
 
@@ -49,20 +68,16 @@ export const login = async (req: Request, res: Response) => {
   }
 };
 
-/* ------------------------------------------------------------------ */
-/* Refresh                                                            */
-/* ------------------------------------------------------------------ */
-
+// Refresh Token   
 export const refresh = async (req: Request, res: Response) => {
   try {
-    const refreshToken = req.cookies?.['refresh_token'];
+    const refreshToken = req.cookies?.["refresh_token"];
 
     if (!refreshToken) {
       return res.status(401).json({ message: "No refresh token" });
     }
 
     const payload = verifyRefreshToken(refreshToken);
-
     const { accessToken, refreshToken: newRefresh } =
       rotateTokens(payload.sub);
 
@@ -74,12 +89,50 @@ export const refresh = async (req: Request, res: Response) => {
   }
 };
 
-/* ------------------------------------------------------------------ */
-/* Logout                                                             */
-/* ------------------------------------------------------------------ */
-
-export const logout = (_req: Request, res: Response) => {
+// Sign Out  
+export const signout = (_req: Request, res: Response) => {
   clearAuthCookies(res);
-
   return res.status(200).json({ message: "Logged out successfully" });
+};
+
+// Forgot Password  
+export const requestPasswordReset = async (req: Request, res: Response) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res
+        .status(400)
+        .json({ message: "Failed to process password reset request" });
+    }
+
+    await authService.initiatePasswordReset(email);
+
+    return res.status(200).json({
+      message: "Password reset email sent",
+    });
+  } catch {
+    return res
+      .status(400)
+      .json({ message: "Failed to process password reset request" });
+  }
+};
+
+// Reset Password  
+export const resetUserPassword = async (req: Request, res: Response) => {
+  try {
+    const { token, newPassword } = req.body;
+
+    if (!token || !newPassword) {
+      return res.status(400).json({ message: "Failed to reset password" });
+    }
+
+    await authService.updatePasswordWithToken(token, newPassword);
+
+    return res.status(200).json({
+      message: "Password reset successfully",
+    });
+  } catch {
+    return res.status(400).json({ message: "Failed to reset password" });
+  }
 };

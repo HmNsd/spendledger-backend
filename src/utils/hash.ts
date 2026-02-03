@@ -1,5 +1,10 @@
 import bcrypt from "bcrypt";
 
-export const hashPassword = (p: string) => bcrypt.hash(p, 10);
+const SALT_ROUNDS = 10;
+
+export const hashPassword = (p: string) => {
+  const salt = bcrypt.genSaltSync(SALT_ROUNDS);
+  return bcrypt.hashSync(p, salt);
+};
 export const comparePassword = (p: string, h: string) =>
   bcrypt.compare(p, h);
