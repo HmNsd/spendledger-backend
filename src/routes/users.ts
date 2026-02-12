@@ -3,19 +3,13 @@ import { db } from '../db/index';
 import { users } from '../db/schema/schema';
 import { eq, ilike, asc, desc, or } from 'drizzle-orm';
 import { hashPassword } from '../utils/hash';
+import { validate } from '../middleware/validate.middleware';
+import { createUserSchema, getUserSchema, getUsersQuerySchema } from './users.validation';
+import { AppError } from '../middleware/error.middleware';
 
 const router = Router();
 
-/**
- * GET /api/users
- * Query params:
- *  - search: string (name or email)
- *  - limit: number (default 20, max 100)
- *  - offset: number (default 0)
- *  - sortBy: 'createdAt' | 'name' | 'email'
- *  - order: 'asc' | 'desc'
- */
-router.get('/', async (req, res) => {
+router.get('/', validate(getUsersQuerySchema), async (req, res, next) => {
   try {
     const {
       search,
@@ -28,7 +22,6 @@ router.get('/', async (req, res) => {
     const safeLimit = Math.min(Number(limit), 100);
     const safeOffset = Number(offset);
 
-    // Whitelist sortable columns
     const sortableColumns = {
       createdAt: users.createdAt,
       name: users.name,
@@ -38,7 +31,15 @@ router.get('/', async (req, res) => {
     const sortColumn = sortableColumns[sortBy as keyof typeof sortableColumns] || users.createdAt;
 
     const query = db
-      .select()
+      .select({
+        id: users.id,
+        username: users.username,
+        name: users.name,
+        email: users.email,
+        avatarUrl: users.avatarUrl,
+        isActive: users.isActive,
+        createdAt: users.createdAt,
+      })
       .from(users)
       .where(
         search
@@ -55,49 +56,60 @@ router.get('/', async (req, res) => {
     const result = await query;
     res.json(result);
   } catch (error) {
-    console.error('GET /users error:', error);
-    res.status(500).json({ error: 'Failed to fetch users' });
+    next(error);
   }
 });
 
-// GET user by ID
-router.get('/:id', async (req, res) => {
+router.get('/:id', validate(getUserSchema), async (req, res, next) => {
   try {
-    const user = await db
-      .select()
-      .from(users)
-      .where(eq(users.id, req.params.id));
-
-    if (!user[0]) {
-      return res.status(404).json({ error: 'User not found' });
+    const userId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    if (!userId) {
+      throw new AppError('User ID is required', 400);
     }
 
-    res.json(user[0]);
+    const [user] = await db
+      .select({
+        id: users.id,
+        username: users.username,
+        name: users.name,
+        email: users.email,
+        avatarUrl: users.avatarUrl,
+        isActive: users.isActive,
+        createdAt: users.createdAt,
+      })
+      .from(users)
+      .where(eq(users.id, userId));
+
+    if (!user) {
+      throw new AppError('User not found', 404);
+    }
+
+    res.json(user);
   } catch (error) {
-    console.error('GET /users/:id error:', error);
-    res.status(500).json({ error: 'Failed to fetch user' });
+    next(error);
   }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', validate(createUserSchema), async (req, res, next) => {
   try {
     const { name, email, password, username } = req.body;
-
-    if (!name || !email || !password || !username) {
-      return res.status(400).json({ error: 'Name, email, username, and password are required' });
-    }
 
     const hashedPassword = await hashPassword(password);
 
     const [newUser] = await db
       .insert(users)
       .values({ name, email, username, password: hashedPassword })
-      .returning();
+      .returning({
+        id: users.id,
+        username: users.username,
+        name: users.name,
+        email: users.email,
+        createdAt: users.createdAt,
+      });
 
     res.status(201).json(newUser);
   } catch (error) {
-    console.error('POST /users error:', error);
-    res.status(500).json({ error: 'Failed to create user' });
+    next(error);
   }
 });
 

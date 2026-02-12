@@ -46,4 +46,4 @@ tmp/
 
 
 # Local overrides only
-docker-compose.override.yml
+docker-compose.override.ymllogs/

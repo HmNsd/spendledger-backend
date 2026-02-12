@@ -11,31 +11,17 @@ import {
 import { sql } from "drizzle-orm";
 
 
-export const users = pgTable(
-  "users",
-  {
-    id: uuid("id").defaultRandom().primaryKey(), 
-    username: text("username").notNull(),
-    email: text("email").notNull().unique(),
-    name: text("name").notNull(),
-    password: text("password").notNull(),
-    avatarUrl: text("avatar_url"),
-    isActive: boolean("is_active").default(true).notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull(),
-  },
-  (table) => ({
-    // Alphanumeric only (no spaces, no special characters)
-    usernameFormatCheck: sql`
-      CHECK (${table.username} ~ '^[a-z0-9]+$')
-    `,
-
-    // Enforce uniqueness at DB level
-    usernameUniqueIdx: sql`
-      UNIQUE (${table.username})
-    `,
-  })
-);
+export const users = pgTable("users", {
+  id: uuid("id").defaultRandom().primaryKey(), 
+  username: text("username").notNull().unique(),
+  email: text("email").notNull().unique(),
+  name: text("name").notNull(),
+  password: text("password").notNull(),
+  avatarUrl: text("avatar_url"),
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
 
 export const groups = pgTable("groups", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -46,25 +32,16 @@ export const groups = pgTable("groups", {
 });
 
 
-export const groupMembers = pgTable(
-  "group_members",
-  {
-    id: serial("id").primaryKey(),
-    groupId: uuid("group_id")
-      .notNull()
-      .references(() => groups.id, { onDelete: "cascade" }),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    joinedAt: timestamp("joined_at").defaultNow().notNull(),
-  },
-  (table) => ({
-    uniqueMember: index("group_member_unique").on(
-      table.groupId,
-      table.userId
-    ),
-  })
-);
+export const groupMembers = pgTable("group_members", {
+  id: serial("id").primaryKey(),
+  groupId: uuid("group_id")
+    .notNull()
+    .references(() => groups.id, { onDelete: "cascade" }),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  joinedAt: timestamp("joined_at").defaultNow().notNull(),
+});
 
 
 export const expenses = pgTable("expenses", {

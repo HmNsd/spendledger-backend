@@ -10,10 +10,7 @@ import {
   refreshTokens,
 } from "./schema.js";
 
-/* ============================
-   USERS
-============================ */
-
+  //  USERS
 export const usersRelations = relations(users, ({ many }) => ({
   groupMemberships: many(groupMembers),
   expensesPaid: many(expenses),
@@ -33,10 +30,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   refreshTokens: many(refreshTokens),
 }));
 
-/* ============================
-   GROUPS
-============================ */
-
+  //  GROUPS
 export const groupsRelations = relations(groups, ({ many, one }) => ({
   members: many(groupMembers),
   expenses: many(expenses),
@@ -47,10 +41,7 @@ export const groupsRelations = relations(groups, ({ many, one }) => ({
   }),
 }));
 
-/* ============================
-   GROUP MEMBERS
-============================ */
-
+  //  GROUP MEMBERS
 export const groupMembersRelations = relations(groupMembers, ({ one }) => ({
   group: one(groups, {
     fields: [groupMembers.groupId],
@@ -62,10 +53,7 @@ export const groupMembersRelations = relations(groupMembers, ({ one }) => ({
   }),
 }));
 
-/* ============================
-   EXPENSES
-============================ */
-
+  //  EXPENSES
 export const expensesRelations = relations(expenses, ({ one, many }) => ({
   group: one(groups, {
     fields: [expenses.groupId],
@@ -78,10 +66,7 @@ export const expensesRelations = relations(expenses, ({ one, many }) => ({
   splits: many(expenseSplits),
 }));
 
-/* ============================
-   EXPENSE SPLITS
-============================ */
-
+  //  EXPENSE SPLITS
 export const expenseSplitsRelations = relations(expenseSplits, ({ one }) => ({
   expense: one(expenses, {
     fields: [expenseSplits.expenseId],
@@ -93,10 +78,7 @@ export const expenseSplitsRelations = relations(expenseSplits, ({ one }) => ({
   }),
 }));
 
-/* ============================
-   SETTLEMENTS
-============================ */
-
+  //  SETTLEMENTS
 export const settlementsRelations = relations(settlements, ({ one }) => ({
   fromUser: one(users, {
     fields: [settlements.fromUserId],
@@ -114,10 +96,7 @@ export const settlementsRelations = relations(settlements, ({ one }) => ({
   }),
 }));
 
-/* ============================
-   BALANCES (CACHE / OPTIONAL)
-============================ */
-
+  //  BALANCES (CACHE / OPTIONAL)
 export const balancesRelations = relations(balances, ({ one }) => ({
   user: one(users, {
     fields: [balances.userId],
@@ -131,10 +110,7 @@ export const balancesRelations = relations(balances, ({ one }) => ({
   }),
 }));
 
-/* ============================
-   REFRESH TOKENS
-============================ */
-
+  //  REFRESH TOKENS
 export const refreshTokensRelations = relations(refreshTokens, ({ one }) => ({
   user: one(users, {
     fields: [refreshTokens.userId],
@@ -145,58 +121,34 @@ export const refreshTokensRelations = relations(refreshTokens, ({ one }) => ({
 
 // export relation types
 
-/* ============================
-   USERS
-============================ */
-
+  //  USERS
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 
-/* ============================
-   GROUPS
-============================ */
-
+  //  GROUPS
 export type Group = typeof groups.$inferSelect;
 export type NewGroup = typeof groups.$inferInsert;
 
-/* ============================
-   GROUP MEMBERS
-============================ */
-
+  //  GROUP MEMBERS
 export type GroupMember = typeof groupMembers.$inferSelect;
 export type NewGroupMember = typeof groupMembers.$inferInsert;
 
-/* ============================
-   EXPENSES
-============================ */
-
+  //  EXPENSES
 export type Expense = typeof expenses.$inferSelect;
 export type NewExpense = typeof expenses.$inferInsert;
 
-/* ============================
-   EXPENSE SPLITS
-============================ */
-
+  //  EXPENSE SPLITS
 export type ExpenseSplit = typeof expenseSplits.$inferSelect;
 export type NewExpenseSplit = typeof expenseSplits.$inferInsert;
 
-/* ============================
-   SETTLEMENTS
-============================ */
-
+  //  SETTLEMENTS
 export type Settlement = typeof settlements.$inferSelect;
 export type NewSettlement = typeof settlements.$inferInsert;
 
-/* ============================
-   BALANCES (CACHE)
-============================ */
-
+  //  BALANCES (CACHE)
 export type Balance = typeof balances.$inferSelect;
 export type NewBalance = typeof balances.$inferInsert;
 
-/* ============================
-   REFRESH TOKENS
-============================ */
-
+  //  REFRESH TOKENS
 export type RefreshToken = typeof refreshTokens.$inferSelect;
 export type NewRefreshToken = typeof refreshTokens.$inferInsert;
