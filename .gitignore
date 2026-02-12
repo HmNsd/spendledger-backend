@@ -34,7 +34,6 @@ out/
 target/
 coverage/
 *.map
-test/
 
 
 .cache/
@@ -47,4 +46,4 @@ tmp/
 
 
 # Local overrides only
-docker-compose.override.yml
+docker-compose.override.ymllogs/
