@@ -4,7 +4,7 @@ import { validate } from "../middleware/validate.middleware";
 import {
   registerSchema,
   loginSchema,
-} from "./auth.validation";
+} from "../validations/auth.validation";
 import { authMiddleware } from "../middleware/auth.middleware";
 
 const router = Router();
