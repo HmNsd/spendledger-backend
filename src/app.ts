@@ -6,16 +6,13 @@ import settlementsRoutes from './routes/settlements';
 import authRoutes from './auth/auth.routes';
 import { authMiddleware } from './middleware/auth.middleware';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware';
+import { corsConfig } from './config/cors';
+import { apiLimiter, authLimiter } from './config/rateLimit';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
 import morgan from 'morgan';
 import { logger } from './utils/logger';
-
-if (!process.env['FRONTEND_URL']) {
-  throw new Error('FRONTEND_URL is not defined');
-}
 
 const app = express();
 
@@ -23,21 +20,7 @@ const app = express();
 app.use(helmet());
 
 // Rate limiting
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Limit each IP to 100 requests per windowMs
-  message: 'Too many requests from this IP, please try again later',
-  standardHeaders: true,
-  legacyHeaders: false,
-});
-
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 5, // Limit auth attempts
-  message: 'Too many authentication attempts, please try again later',
-});
-
-app.use('/api/', limiter);
+app.use('/api/', apiLimiter);
 app.use('/api/auth/signin', authLimiter);
 app.use('/api/auth/signup', authLimiter);
 
@@ -51,12 +34,7 @@ app.use(morgan(morganFormat, {
 
 app.use(express.json());
 app.use(cookieParser());
-
-app.use(cors({
-  origin: process.env['FRONTEND_URL'],
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
-  credentials: true,
-}));
+app.use(cors(corsConfig));
 
 // Health check
 app.get('/health', (_req, res) => {

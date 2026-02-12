@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { db } from '../db/index.js';
+import { db } from '../config/database';
 import { expenses, expenseSplits } from '../db/schema/schema.js';
 import { eq } from 'drizzle-orm';
 

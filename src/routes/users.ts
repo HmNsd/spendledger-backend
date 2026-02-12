@@ -1,11 +1,12 @@
 import { Router } from 'express';
-import { db } from '../db/index';
+import { db } from '../config/database';
 import { users } from '../db/schema/schema';
 import { eq, ilike, asc, desc, or } from 'drizzle-orm';
 import { hashPassword } from '../utils/hash';
 import { validate } from '../middleware/validate.middleware';
-import { createUserSchema, getUserSchema, getUsersQuerySchema } from './users.validation';
+import { createUserSchema, getUserSchema, getUsersQuerySchema } from '../validations/users.validation';
 import { AppError } from '../middleware/error.middleware';
+import { PAGINATION } from '../constants';
 
 const router = Router();
 
@@ -13,13 +14,13 @@ router.get('/', validate(getUsersQuerySchema), async (req, res, next) => {
   try {
     const {
       search,
-      limit = '20',
-      offset = '0',
+      limit = String(PAGINATION.DEFAULT_LIMIT),
+      offset = String(PAGINATION.DEFAULT_OFFSET),
       sortBy = 'createdAt',
       order = 'desc',
     } = req.query;
 
-    const safeLimit = Math.min(Number(limit), 100);
+    const safeLimit = Math.min(Number(limit), PAGINATION.MAX_LIMIT);
     const safeOffset = Number(offset);
 
     const sortableColumns = {

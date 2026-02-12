@@ -1,3 +1,10 @@
+// ---- ENV ----
+process.env["NODE_ENV"] = "test";
+process.env["JWT_ACCESS_SECRET"] = "test-access-secret";
+process.env["JWT_REFRESH_SECRET"] = "test-refresh-secret";
+process.env["DATABASE_URL"] = "postgresql://test:test@localhost:5432/test";
+process.env["FRONTEND_URL"] = "http://localhost:3000";
+
 import request from "supertest";
 import express from "express";
 import * as authService from "../src/auth/auth.service";
@@ -34,7 +41,7 @@ jest.mock("../src/utils/cookies", () => ({
 // ---- APP SETUP ----
 const app = express();
 app.use(express.json());
-app.use(cookieParser()); // 🔑 REQUIRED for refresh token tests
+app.use(cookieParser());
 
 app.post("/auth/signup", signup);
 app.post("/auth/signin", signin);
@@ -42,11 +49,6 @@ app.post("/auth/refresh", refresh);
 app.post("/auth/signout", signout);
 app.post("/auth/forgot-password", requestPasswordReset);
 app.post("/auth/reset-password", resetUserPassword);
-
-// ---- ENV ----
-process.env["NODE_ENV"] = "test";
-process.env["JWT_ACCESS_SECRET"] = "test-access-secret";
-process.env["JWT_REFRESH_SECRET"] = "test-refresh-secret";
 
 describe("Auth Routes", () => {
 // Signup

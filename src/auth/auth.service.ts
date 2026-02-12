@@ -1,9 +1,10 @@
-import { db } from "../db/index";
+import { db } from "../config/database";
 import { users, passwordResets } from "../db/schema/index";
 import { hashPassword, comparePassword } from "../utils/hash";
 import { signAccessToken, signRefreshToken } from "../utils/jwt";
 import crypto from "crypto";
 import { eq } from "drizzle-orm";
+import { PASSWORD_RESET_EXPIRY } from "../constants";
 
 export const createUser = async (data: any) => {
   data.password = await hashPassword(data.password);
@@ -32,7 +33,7 @@ export const initiatePasswordReset = async (email: string) => {
   await db.insert(passwordResets).values({
     userId: user.id,
     token,
-    expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+    expiresAt: new Date(Date.now() + PASSWORD_RESET_EXPIRY),
   });
   return token;
 };
